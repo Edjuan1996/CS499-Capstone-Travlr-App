@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Trip Detail</title>
+  <link rel="stylesheet" href="/css/style.css" type="text/css">
+</head>
+<body>
+  <div id="background">
+    <div id="page">
+      {{> header }}
+      <div id="contents">
+        <div class="box">
+          <div>
+            <div class="body">
+              <h1>Trip: {{tripCode}}</h1>
+              <p>Detail page for trip code {{tripCode}}.</p>
+              <p><a href="/travel">Back to all trips</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {{> footer }}
+    </div>
+  </div>
+</body>
+</html>

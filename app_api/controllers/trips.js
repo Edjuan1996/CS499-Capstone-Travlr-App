@@ -1,42 +1,44 @@
-const mongoose = require('mongoose');
-const Trip = require('../models/travlr');
-const Model = mongoose.model('trips');
+const tripService = require('../services/tripService');
 
+/**
+ * GET /api/trips
+ * Returns all trips.
+ */
 const tripsList = async (req, res) => {
-  const q = await Model
-    .find({})
-    .exec();
-
-  if (!q) {
-    return res
-      .status(404)
-      .json({ message: 'No trips found' });
-  } else {
-    return res
-      .status(200)
-      .json(q);
-  }
-};
-
-const tripsFindByCode = async (req, res) => {
-  const q = await Model
-    .find({ code: req.params.tripCode })
-    .exec();
-
-  if (!q || q.length === 0) {
-    return res
-      .status(404)
-      .json({ message: 'Trip not found' });
-  } else {
-    return res
-      .status(200)
-      .json(q);
-  }
-};
-
-const tripsAddTrip = async function (req, res) {
   try {
-    const newTrip = new Trip({
+    const trips = await tripService.getAllTrips();
+    if (!trips || trips.length === 0) {
+      return res.status(404).json({ message: 'No trips found' });
+    }
+    return res.status(200).json(trips);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * GET /api/trips/:tripCode
+ * Returns a single trip by code.
+ */
+const tripsFindByCode = async (req, res) => {
+  try {
+    const trips = await tripService.getTripByCode(req.params.tripCode);
+    if (!trips || trips.length === 0) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+    return res.status(200).json(trips);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * POST /api/trips
+ * Creates a new trip.
+ */
+const tripsAddTrip = async (req, res) => {
+  try {
+    const tripData = {
       code: req.body.code,
       name: req.body.name,
       length: req.body.length,
@@ -45,44 +47,48 @@ const tripsAddTrip = async function (req, res) {
       perPerson: req.body.perPerson,
       image: req.body.image,
       description: req.body.description
-    });
-    const saved = await newTrip.save();
-    res.status(201).json(saved);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
-const tripsUpdateTrip = async (req, res) => {
-  try {
-    const q = await Model.findOneAndUpdate(
-      { code: req.params.tripCode },
-      {
-        code: req.body.code,
-        name: req.body.name,
-        length: req.body.length,
-        start: req.body.start,
-        resort: req.body.resort,
-        perPerson: req.body.perPerson,
-        image: req.body.image,
-        description: req.body.description
-      },
-      { new: true }
-    ).exec();
-
-    if (!q) {
-      return res.status(404).json({ message: 'Trip not found' });
-    }
-    return res.status(201).json(q);
+    };
+    const saved = await tripService.createTrip(tripData);
+    return res.status(201).json(saved);
   } catch (err) {
     return res.status(500).json({ message: err.message });
   }
 };
 
+/**
+ * PUT /api/trips/:tripCode
+ * Updates an existing trip.
+ */
+const tripsUpdateTrip = async (req, res) => {
+  try {
+    const tripData = {
+      code: req.body.code,
+      name: req.body.name,
+      length: req.body.length,
+      start: req.body.start,
+      resort: req.body.resort,
+      perPerson: req.body.perPerson,
+      image: req.body.image,
+      description: req.body.description
+    };
+    const updated = await tripService.updateTrip(req.params.tripCode, tripData);
+    if (!updated) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+    return res.status(201).json(updated);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * DELETE /api/trips/:tripCode
+ * Deletes a trip by code.
+ */
 const tripsDeleteTrip = async (req, res) => {
   try {
-    const q = await Model.findOneAndDelete({ code: req.params.tripCode }).exec();
-    if (!q) {
+    const deleted = await tripService.deleteTrip(req.params.tripCode);
+    if (!deleted) {
       return res.status(404).json({ message: 'Trip not found' });
     }
     return res.status(204).json(null);

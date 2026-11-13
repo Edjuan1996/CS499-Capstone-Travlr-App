@@ -1,26 +1,32 @@
-const mongoose = require('mongoose');
 const passport = require('passport');
-const User = mongoose.model('users');
+const authService = require('../services/authService');
 
+/**
+ * POST /api/register
+ * Registers a new user and returns a JWT.
+ */
 const register = async (req, res) => {
   if (!req.body.name || !req.body.email || !req.body.password) {
     return res.status(400).json({ message: 'All fields required' });
   }
 
-  const user = new User();
-  user.name = req.body.name;
-  user.email = req.body.email;
-  user.setPassword(req.body.password);
-
   try {
-    await user.save();
-    const token = user.generateJWT();
-    res.status(200).json({ token });
+    const user = await authService.createUser(
+      req.body.name,
+      req.body.email,
+      req.body.password
+    );
+    const token = authService.generateToken(user);
+    return res.status(200).json({ token });
   } catch (err) {
-    res.status(400).json(err);
+    return res.status(400).json(err);
   }
 };
 
+/**
+ * POST /api/login
+ * Authenticates a user and returns a JWT.
+ */
 const login = (req, res) => {
   if (!req.body.email || !req.body.password) {
     return res.status(400).json({ message: 'All fields required' });
@@ -31,7 +37,7 @@ const login = (req, res) => {
       return res.status(404).json(err);
     }
     if (user) {
-      const token = user.generateJWT();
+      const token = authService.generateToken(user);
       return res.status(200).json({ token });
     } else {
       return res.status(401).json(info);
@@ -39,6 +45,10 @@ const login = (req, res) => {
   })(req, res);
 };
 
+/**
+ * Middleware that verifies a JWT and attaches the user to the request.
+ * Used to protect routes that require authentication.
+ */
 const authenticate = (req, res, next) => {
   passport.authenticate('jwt', { session: false }, (err, user, info) => {
     if (err) return next(err);
